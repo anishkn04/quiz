@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>Driving Test Practice</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#app">Skip to content</a>
+  <header class="app-header">
+    <nav aria-label="Main navigation">
+      <a class="app-title" href="#/">Driving test practice</a>
+    </nav>
+    <div class="language-control">
+      <label for="languageSelect">Question language</label>
+      <select id="languageSelect" name="language">
+        <option value="both">English and नेपाली</option>
+        <option value="en">English</option>
+        <option value="np">नेपाली</option>
+      </select>
+    </div>
+  </header>
+
+  <main id="app" class="app-main" tabindex="-1" aria-busy="false"></main>
+
+  <footer class="app-footer"></footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

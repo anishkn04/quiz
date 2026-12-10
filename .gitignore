@@ -1,0 +1,7 @@
+/*.docx
+/*.pdf
+/package.json
+/scripts/
+/test/
+/session-*.json
+/data/driving-license/ak/*_raw.json

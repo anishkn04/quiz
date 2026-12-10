@@ -1,0 +1,35 @@
+{
+  "quizzes": [
+    {
+      "id": "driving-license",
+      "title": {
+        "en": "Driving License",
+        "np": "सवारी चालक अनुमतिपत्र"
+      },
+      "hasSubcategories": true,
+      "languages": ["en", "np"],
+      "subcategories": [
+        {
+          "id": "ak",
+          "title": {
+            "en": "Category A / K",
+            "np": "वर्ग क / ट (A / K)"
+          },
+          "questionsFile": "data/driving-license/ak/questions.json",
+          "timeLimitMinutes": 30,
+          "examQuestionCount": 25,
+          "passPercent": 60,
+          "languages": ["en", "np"],
+          "sections": [
+            {"id": "s1", "title": {"en": "Knowledge Related to Vehicle Operation", "np": "सवारी सञ्चालन सम्बन्धी ज्ञान"}, "pool": 130, "questionRange": [1, 130], "examCount": 6, "marksPerQuestion": 4},
+            {"id": "s2", "title": {"en": "Knowledge of Vehicle Laws", "np": "सवारी ऐन तथा नियम सम्बन्धी ज्ञान"}, "pool": 90, "questionRange": [131, 220], "examCount": 5, "marksPerQuestion": 4},
+            {"id": "s3", "title": {"en": "Technical and Mechanical Knowledge of Vehicles", "np": "सवारी साधनको प्राविधिक तथा यांत्रिक ज्ञान"}, "pool": 80, "questionRange": [221, 300], "examCount": 3, "marksPerQuestion": 4},
+            {"id": "s4", "title": {"en": "Conceptual Knowledge of Environmental Pollution", "np": "वातावरण प्रदूषण सम्बन्धी अवधारणात्मक ज्ञान"}, "pool": 30, "questionRange": [301, 330], "examCount": 2, "marksPerQuestion": 4},
+            {"id": "s5", "title": {"en": "Knowledge on Accident Awareness", "np": "दुर्घटना सचेतना सम्बन्धी ज्ञान"}, "pool": 60, "questionRange": [331, 390], "examCount": 3, "marksPerQuestion": 4},
+            {"id": "s6", "title": {"en": "Knowledge of Traffic Signals", "np": "ट्राफिक संकेत सम्बन्धी ज्ञान"}, "pool": 110, "questionRange": [391, 500], "examCount": 6, "marksPerQuestion": 4}
+          ]
+        }
+      ]
+    }
+  ]
+}
