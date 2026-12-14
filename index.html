@@ -5,6 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
   <title>Driving Test Practice</title>
+  <script>
+    (() => {
+      let savedTheme;
+      try {
+        savedTheme = localStorage.getItem('quiz-theme');
+      } catch (error) {
+        console.warn('Could not read the saved color theme.', error);
+      }
+
+      const hasSavedTheme = savedTheme === 'light' || savedTheme === 'dark';
+      const systemTheme = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const theme = hasSavedTheme ? savedTheme : systemTheme;
+      document.documentElement.dataset.theme = theme;
+      if (!hasSavedTheme) document.documentElement.dataset.themePreference = 'system';
+      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#101820' : '#f3f6fa';
+    })();
+  </script>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,13 +34,16 @@
     <nav aria-label="Main navigation">
       <a class="app-title" href="#/">Driving test practice</a>
     </nav>
-    <div class="language-control">
-      <label for="languageSelect">Question language</label>
-      <select id="languageSelect" name="language">
-        <option value="both">English and नेपाली</option>
-        <option value="en">English</option>
-        <option value="np">नेपाली</option>
-      </select>
+    <div class="header-controls">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark mode</button>
+      <div class="language-control">
+        <label for="languageSelect">Question language</label>
+        <select id="languageSelect" name="language">
+          <option value="both">English and नेपाली</option>
+          <option value="en">English</option>
+          <option value="np">नेपाली</option>
+        </select>
+      </div>
     </div>
   </header>
 

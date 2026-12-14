@@ -3,6 +3,9 @@ import { QuizEngine } from './quiz-engine.js';
 
 const APP = document.getElementById('app');
 const LANGUAGE_SELECT = document.getElementById('languageSelect');
+const THEME_TOGGLE = document.getElementById('themeToggle');
+const SYSTEM_THEME_QUERY = window.matchMedia?.('(prefers-color-scheme: dark)') ?? null;
+const THEME_COLOR_META = document.querySelector('meta[name="theme-color"]');
 const STATE = {
   language: 'both',
   registry: null,
@@ -102,9 +105,33 @@ function saveLanguage() {
   }
 }
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  THEME_TOGGLE.setAttribute('aria-pressed', String(theme === 'dark'));
+  THEME_TOGGLE.textContent = t('darkMode');
+  if (THEME_COLOR_META) {
+    THEME_COLOR_META.content = theme === 'dark' ? '#101820' : '#f3f6fa';
+  }
+}
+
+function saveTheme(theme) {
+  try {
+    localStorage.setItem('quiz-theme', theme);
+  } catch (error) {
+    console.warn('Could not save the selected color theme.', error);
+  }
+}
+
+function handleSystemThemeChange(event) {
+  if (document.documentElement.dataset.themePreference === 'system') {
+    applyTheme(event.matches ? 'dark' : 'light');
+  }
+}
+
 function parseRoute() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts.length === 0) return { view: 'home' };
+  if (parts[0] === 'quiz' && parts[1] && parts[2] === 'all') return { view: 'allQuestions', quizId: parts[1] };
   if (parts[0] === 'category' && parts[1]) return { view: 'category', id: parts[1] };
   if (parts[0] === 'quiz' && parts[1]) return { view: 'quiz', id: parts[1] };
   if (parts[0] === 'results') return { view: 'results' };
@@ -137,7 +164,7 @@ function renderLoading(message = t('loading')) {
 function renderQuestionImage(image) {
   if (!image) return '';
   const alt = STATE.language === 'np' ? image.alt.np : image.alt.en;
-  return `<img class="question-image" src="${escapeHtml(image.src)}" alt="${escapeHtml(alt)}" width="${image.width}" height="${image.height}">`;
+  return `<img class="question-image" src="${escapeHtml(image.src)}" alt="${escapeHtml(alt)}" width="${image.width}" height="${image.height}" loading="lazy" decoding="async">`;
 }
 
 function renderError(error, retry) {
@@ -204,6 +231,66 @@ function getQuestionData(path) {
     questionDataCache.set(path, promise);
   }
   return questionDataCache.get(path);
+}
+
+async function renderAllQuestions(registry, quizId, renderId) {
+  const config = registry.quizzes.find(q => q.id === quizId);
+  if (!config) {
+    location.hash = '#/';
+    return;
+  }
+
+  renderLoading(t('loadingQuestions'));
+  const questions = await getQuestionData(config.questionsFile);
+  if (renderId !== STATE.renderId) return;
+
+  const total = Object.keys(questions).length;
+
+  const items = Object.entries(questions)
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([num, q]) => {
+      const qTextEn = q.question_en || '';
+      const qTextNp = q.question_np || '';
+      const optsEn = q.options_en || [];
+      const optsNp = q.options_np || [];
+
+      const options = optsEn.map((opt, i) => {
+        const isCorrect = i === Number(q.answer);
+        return `
+          <li class="all-option${isCorrect ? ' is-correct' : ''}">
+            <span class="all-option-letter" aria-hidden="true">${String.fromCharCode(65 + i)}.</span>
+            <div class="all-option-text">${formatContent({ en: opt, np: optsNp[i] || '' })}</div>
+            ${isCorrect ? `<span class="all-answer-label">${escapeHtml(t('correctAnswer'))}</span>` : ''}
+          </li>
+        `;
+      }).join('');
+
+      return `
+        <li class="all-question-item">
+          <div class="all-question-heading">
+            <span class="all-question-number">${escapeHtml(num)}</span>
+            <h2 class="all-question-prompt">${formatContent({ en: qTextEn, np: qTextNp })}</h2>
+            ${renderQuestionImage(q.image)}
+          </div>
+          <ol class="all-options" type="A" aria-label="${escapeHtml(t('options'))}">
+            ${options}
+          </ol>
+        </li>
+      `;
+    }).join('');
+
+  APP.innerHTML = `
+    <section class="all-questions-page" aria-labelledby="all-title">
+      <header class="all-questions-header">
+        <a class="back-link" href="#/quiz/${encodeURIComponent(quizId)}">${escapeHtml(t('backToQuiz'))}</a>
+        <h1 id="all-title">${escapeHtml(localizedText(config.title))}</h1>
+        <p class="all-questions-count">${escapeHtml(t('allQuestions'))} (${total})</p>
+      </header>
+      <ol class="all-question-list" aria-label="${escapeHtml(t('allQuestions'))}">
+        ${items}
+      </ol>
+    </section>
+  `;
 }
 
 async function renderQuiz(registry, quizId, renderId) {
@@ -375,6 +462,7 @@ async function render() {
     const route = parseRoute();
     if (route.view === 'home') renderHome(registry);
     else if (route.view === 'category') renderCategory(registry, route.id);
+    else if (route.view === 'allQuestions') await renderAllQuestions(registry, route.quizId, renderId);
     else if (route.view === 'quiz') await renderQuiz(registry, route.id, renderId);
     else if (route.view === 'results') renderResults();
     else location.hash = '#/';
@@ -389,9 +477,19 @@ LANGUAGE_SELECT.addEventListener('change', () => {
   STATE.language = LANGUAGE_SELECT.value;
   document.documentElement.lang = STATE.language === 'np' ? 'ne' : 'en';
   saveLanguage();
+  applyTheme(document.documentElement.dataset.theme);
   render();
 });
+THEME_TOGGLE.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  delete document.documentElement.dataset.themePreference;
+  applyTheme(nextTheme);
+  saveTheme(nextTheme);
+});
+if (SYSTEM_THEME_QUERY?.addEventListener) SYSTEM_THEME_QUERY.addEventListener('change', handleSystemThemeChange);
+else SYSTEM_THEME_QUERY?.addListener(handleSystemThemeChange);
 window.addEventListener('hashchange', render);
 loadSavedLanguage();
+applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 renderLoading();
 render();
