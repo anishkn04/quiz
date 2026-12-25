@@ -72,7 +72,8 @@ ${languages.length > 1 ? `${languages.map(other => `  <link rel="alternate" href
       console.warn('Could not read the saved color theme.', error);
     }
   </script>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="${up}icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="${up}icons/apple-touch-icon.png">
   <link rel="stylesheet" href="${up}css/style.css">
 </head>
 <body>
