@@ -64,6 +64,10 @@ ${languages.length > 1 ? `${languages.map(other => `  <link rel="alternate" href
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="${SITE}${file}">
+  <meta property="og:image" content="${SITE}icons/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
     try {
       const saved = localStorage.getItem('quiz-theme');
