@@ -1,13 +1,16 @@
-import { LANG, getUiLanguage } from './lang.js';
+import { LANG } from './lang.js';
 import { QuizEngine } from './quiz-engine.js';
+import { escapeHtml, homeMarkup, languageSwitch, questionLanguage } from './home.js';
 
 const APP = document.getElementById('app');
-const LANGUAGE_SELECT = document.getElementById('languageSelect');
 const THEME_TOGGLE = document.getElementById('themeToggle');
 const SYSTEM_THEME_QUERY = window.matchMedia?.('(prefers-color-scheme: dark)') ?? null;
+const STATUS = document.getElementById('status');
+const CONFIRM = document.getElementById('confirmDialog');
 const THEME_COLOR_META = document.querySelector('meta[name="theme-color"]');
 const STATE = {
-  language: 'both',
+  // Question language of the quiz on screen.
+  language: 'np',
   registry: null,
   activeQuizId: null,
   quiz: null,
@@ -19,17 +22,7 @@ let timerInterval;
 const questionDataCache = new Map();
 
 function t(key) {
-  return LANG[getUiLanguage(STATE.language)][key];
-}
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, character => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]);
+  return LANG.en[key];
 }
 
 async function fetchJson(path) {
@@ -58,6 +51,10 @@ function buildRegistry(raw) {
       if (!entry.id || !entry.title?.en || !entry.questionsFile || !Array.isArray(entry.sections)) {
         throw new TypeError(`Quiz in category ${category.id} is missing required configuration.`);
       }
+      // Quiz ids are used in URLs and saved progress, so they must not repeat.
+      if (quizzes.some(quiz => quiz.id === entry.id)) {
+        throw new TypeError(`Quiz id ${entry.id} is used more than once.`);
+      }
       quizzes.push({
         ...entry,
         categoryId: category.id,
@@ -67,7 +64,7 @@ function buildRegistry(raw) {
       });
     }
   }
-  return { categories, quizzes };
+  return { raw, categories, quizzes };
 }
 
 function getRegistry() {
@@ -86,20 +83,9 @@ function getRegistry() {
   return registryPromise;
 }
 
-function loadSavedLanguage() {
+function saveLanguage(quizId, language) {
   try {
-    const saved = localStorage.getItem('quiz-lang');
-    if (['en', 'np', 'both'].includes(saved)) STATE.language = saved;
-  } catch (error) {
-    console.warn('Could not read the saved question language.', error);
-  }
-  LANGUAGE_SELECT.value = STATE.language;
-  document.documentElement.lang = STATE.language === 'np' ? 'ne' : 'en';
-}
-
-function saveLanguage() {
-  try {
-    localStorage.setItem('quiz-lang', STATE.language);
+    localStorage.setItem(`quiz-lang:${quizId}`, language);
   } catch (error) {
     console.warn('Could not save the selected question language.', error);
   }
@@ -108,7 +94,8 @@ function saveLanguage() {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   THEME_TOGGLE.setAttribute('aria-pressed', String(theme === 'dark'));
-  THEME_TOGGLE.textContent = t('darkMode');
+  THEME_TOGGLE.setAttribute('aria-label', t('darkMode'));
+  THEME_TOGGLE.title = t('darkMode');
   if (THEME_COLOR_META) {
     THEME_COLOR_META.content = theme === 'dark' ? '#101820' : '#f3f6fa';
   }
@@ -138,8 +125,7 @@ function parseRoute() {
   return { view: 'invalid' };
 }
 
-function localizedText(text, language = getUiLanguage(STATE.language)) {
-  if (language === 'np') return text?.np || text?.en || t('unavailableTranslation');
+function localizedText(text) {
   return text?.en || text?.np || t('unavailableTranslation');
 }
 
@@ -158,7 +144,8 @@ function formatContent(text) {
 }
 
 function renderLoading(message = t('loading')) {
-  APP.innerHTML = `<p class="loading" role="status" aria-live="polite">${escapeHtml(message)}</p>`;
+  STATUS.textContent = message;
+  APP.innerHTML = `<p class="loading">${escapeHtml(message)}</p>`;
 }
 
 function renderQuestionImage(image) {
@@ -178,48 +165,51 @@ function renderError(error, retry) {
   document.getElementById('retryLoad').addEventListener('click', retry);
 }
 
-function renderHome(registry) {
-  const cards = registry.categories.map(category => `
-    <a class="choice-link" href="#/category/${encodeURIComponent(category.id)}">
-      <span>${escapeHtml(localizedText(category.title))}</span>
-      <span class="choice-detail">${category.subcategories?.length || 1}</span>
-    </a>
-  `).join('');
-  APP.innerHTML = `
-    <section class="choice-page" aria-labelledby="page-title">
-      <h1 id="page-title">${escapeHtml(t('chooseQuiz'))}</h1>
-      ${cards ? `<div class="choice-list">${cards}</div>` : `<p class="empty-state">${escapeHtml(t('noQuizzes'))}</p>`}
-    </section>
-  `;
+// Saved attempts that still have time left, so the home view can offer to resume them.
+function quizzesInProgress(registry) {
+  return new Set(registry.quizzes.filter(quiz => {
+    const saved = loadProgress(quiz.id);
+    return saved && (quiz.timeLimitMinutes === null || Date.now() - saved.startTime < quiz.timeLimitMinutes * 60000);
+  }).map(quiz => quiz.id));
 }
 
-function renderCategory(registry, categoryId) {
-  const category = registry.categories.find(item => item.id === categoryId);
-  if (!category) {
+function renderHome(registry, categoryId) {
+  if (categoryId && !registry.categories.some(category => category.id === categoryId)) {
     location.hash = '#/';
     return;
   }
-  const quizzes = registry.quizzes.filter(quiz => quiz.categoryId === categoryId);
-  const cards = quizzes.map(quiz => {
-    const details = [
-      quiz.examQuestionCount ? `${quiz.examQuestionCount} ${t('question').toLowerCase()}` : '',
-      quiz.timeLimitMinutes ? `${quiz.timeLimitMinutes} min` : '',
-    ].filter(Boolean).join(' · ');
-    return `
-      <a class="choice-link" href="#/quiz/${encodeURIComponent(quiz.id)}">
-        <span>${escapeHtml(localizedText(quiz.title))}</span>
-        ${details ? `<span class="choice-detail">${escapeHtml(details)}</span>` : ''}
-      </a>
-    `;
-  }).join('');
-  APP.innerHTML = `
-    <section class="choice-page" aria-labelledby="page-title">
-      <a class="back-link" href="#/">${escapeHtml(t('home'))}</a>
-      <h1 id="page-title">${escapeHtml(localizedText(category.title))}</h1>
-      <h2 class="section-heading">${escapeHtml(t('chooseSubcategory'))}</h2>
-      ${cards ? `<div class="choice-list">${cards}</div>` : `<p class="empty-state">${escapeHtml(t('noQuizzes'))}</p>`}
-    </section>
-  `;
+  APP.innerHTML = homeMarkup(registry.raw, { categoryId, inProgress: quizzesInProgress(registry) });
+}
+
+const progressKey = quizId => `quiz-progress:${quizId}`;
+
+function loadProgress(quizId) {
+  try {
+    return JSON.parse(localStorage.getItem(progressKey(quizId)));
+  } catch (error) {
+    console.warn('Could not read the saved test.', error);
+    return null;
+  }
+}
+
+function saveProgress() {
+  try {
+    if (STATE.quiz.submitted) localStorage.removeItem(progressKey(STATE.activeQuizId));
+    else localStorage.setItem(progressKey(STATE.activeQuizId), JSON.stringify(STATE.quiz.snapshot()));
+  } catch (error) {
+    console.warn('Could not save the test in progress.', error);
+  }
+}
+
+function confirmAction(message, confirmLabel) {
+  CONFIRM.querySelector('p').textContent = message;
+  CONFIRM.querySelector('[value="cancel"]').textContent = t('cancel');
+  CONFIRM.querySelector('[value="ok"]').textContent = confirmLabel;
+  CONFIRM.returnValue = '';
+  CONFIRM.showModal();
+  return new Promise(resolve => {
+    CONFIRM.addEventListener('close', () => resolve(CONFIRM.returnValue === 'ok'), { once: true });
+  });
 }
 
 function getQuestionData(path) {
@@ -243,6 +233,7 @@ async function renderAllQuestions(registry, quizId, renderId) {
   renderLoading(t('loadingQuestions'));
   const questions = await getQuestionData(config.questionsFile);
   if (renderId !== STATE.renderId) return;
+  STATE.language = questionLanguage(config.id);
 
   const total = Object.keys(questions).length;
 
@@ -282,9 +273,10 @@ async function renderAllQuestions(registry, quizId, renderId) {
   APP.innerHTML = `
     <section class="all-questions-page" aria-labelledby="all-title">
       <header class="all-questions-header">
-        <a class="back-link" href="#/quiz/${encodeURIComponent(quizId)}">${escapeHtml(t('backToQuiz'))}</a>
+        <a class="back-link" href="#/">${escapeHtml(t('home'))}</a>
         <h1 id="all-title">${escapeHtml(localizedText(config.title))}</h1>
         <p class="all-questions-count">${escapeHtml(t('allQuestions'))} (${total})</p>
+        ${languageSwitch(config.id)}
       </header>
       <ol class="all-question-list" aria-label="${escapeHtml(t('allQuestions'))}">
         ${items}
@@ -299,14 +291,40 @@ async function renderQuiz(registry, quizId, renderId) {
     location.hash = '#/';
     return;
   }
-  if (STATE.activeQuizId !== config.id || !STATE.quiz) {
+  // A finished attempt is never reused: opening the test again starts a new one.
+  if (STATE.activeQuizId !== config.id || !STATE.quiz || STATE.quiz.submitted) {
     renderLoading(t('loadingQuestions'));
     const questions = await getQuestionData(config.questionsFile);
     if (renderId !== STATE.renderId) return;
-    STATE.quiz = new QuizEngine(questions, config);
+    const saved = loadProgress(config.id);
+    STATE.quiz = (saved && QuizEngine.restore(questions, config, saved)) || new QuizEngine(questions, config);
     STATE.activeQuizId = config.id;
+    STATE.gridOpen = false;
+    STATE.wrongOnly = false;
+    saveProgress();
   }
+  STATE.language = questionLanguage(config.id);
   renderQuizUI();
+}
+
+async function finishQuiz() {
+  const quiz = STATE.quiz;
+  const unanswered = quiz.totalQuestions - quiz.answeredCount;
+  if (unanswered && !await confirmAction(`${unanswered} ${t('unansweredConfirm')}`, t('finishNow'))) return;
+  quiz.submit();
+}
+
+async function exitQuiz() {
+  if (!await confirmAction(t('exitConfirm'), t('exitTest'))) return;
+  clearInterval(timerInterval);
+  try {
+    localStorage.removeItem(progressKey(STATE.activeQuizId));
+  } catch (error) {
+    console.warn('Could not discard the saved test.', error);
+  }
+  STATE.quiz = null;
+  STATE.activeQuizId = null;
+  location.hash = '#/';
 }
 
 function renderQuizUI() {
@@ -327,11 +345,20 @@ function renderQuizUI() {
       </button>
     `;
   }).join('');
+  const jumps = quiz.answers.map((answer, index) => `
+    <button type="button" data-jump="${index}" class="${answer === null ? '' : 'answered'}"${index === current.index ? ' aria-current="step"' : ''}>${index + 1}</button>
+  `).join('');
   const timeLeft = quiz.getTimeLeft();
+  const focused = APP.contains(document.activeElement) ? document.activeElement : null;
+  const focusedOption = focused?.dataset.option;
+  const focusedId = focused?.id;
+  const focusedJump = focused?.dataset.jump;
+  const focusedLanguage = focused?.dataset.lang;
 
   APP.innerHTML = `
     <section class="quiz-page" aria-labelledby="question-title">
       <div class="quiz-meta">
+        <button class="button button-secondary button-small" id="exitQuiz" type="button">${escapeHtml(t('exitTest'))}</button>
         <p class="progress-label">${escapeHtml(t('question'))} ${current.index + 1} ${escapeHtml(t('of'))} ${quiz.totalQuestions}</p>
         ${timeLeft === null ? '' : `
           <p class="timer${timeLeft <= 60 ? ' timer-warning' : ''}" id="quizTimer" aria-label="${escapeHtml(t('timeLeft'))}">
@@ -339,14 +366,20 @@ function renderQuizUI() {
           </p>
         `}
       </div>
-      <progress class="quiz-progress" value="${current.index + 1}" max="${quiz.totalQuestions}" aria-label="${escapeHtml(t('question'))} ${current.index + 1} ${escapeHtml(t('of'))} ${quiz.totalQuestions}"></progress>
+      <details class="question-grid"${STATE.gridOpen ? ' open' : ''}>
+        <summary>${escapeHtml(t('answered'))}: ${quiz.answeredCount}/${quiz.totalQuestions}</summary>
+        <div class="question-grid-list">${jumps}</div>
+        <button class="button button-secondary button-small" id="finishEarly" type="button">${escapeHtml(t('finishNow'))}</button>
+      </details>
+      <progress class="quiz-progress" value="${quiz.answeredCount}" max="${quiz.totalQuestions}" aria-label="${escapeHtml(t('answered'))}"></progress>
       <article class="question-panel">
+        ${languageSwitch(STATE.activeQuizId)}
         <p class="question-number">${escapeHtml(t('question'))} ${current.number}</p>
-        <h1 id="question-title">${questionText}</h1>
+        <h1 id="question-title" tabindex="-1">${questionText}</h1>
         ${renderQuestionImage(current.image)}
         <div class="answer-list">${options}</div>
       </article>
-      <nav class="quiz-actions" aria-label="${escapeHtml(t('question'))}">
+      <nav class="quiz-actions quiz-actions-fixed" aria-label="${escapeHtml(t('question'))}">
         ${current.index > 0 ? `<button class="button button-secondary" id="previousQuestion" type="button">${escapeHtml(t('previous'))}</button>` : ''}
         <button class="button button-primary" id="nextQuestion" type="button">${escapeHtml(current.isLast ? t('submit') : t('next'))}</button>
       </nav>
@@ -356,14 +389,37 @@ function renderQuizUI() {
   APP.querySelectorAll('.answer-option').forEach(button => {
     button.addEventListener('click', () => quiz.answer(Number(button.dataset.option)));
   });
+  APP.querySelectorAll('[data-jump]').forEach(button => {
+    button.addEventListener('click', () => {
+      STATE.gridOpen = false;
+      if (Number(button.dataset.jump) === quiz.currentIndex) renderQuizUI();
+      else quiz.goTo(Number(button.dataset.jump));
+    });
+  });
+  const grid = APP.querySelector('.question-grid');
+  grid.addEventListener('toggle', () => { STATE.gridOpen = grid.open; });
+  document.getElementById('exitQuiz').addEventListener('click', exitQuiz);
+  document.getElementById('finishEarly').addEventListener('click', finishQuiz);
   document.getElementById('previousQuestion')?.addEventListener('click', () => quiz.prev());
   document.getElementById('nextQuestion').addEventListener('click', () => {
-    if (current.isLast) quiz.submit();
+    if (current.isLast) finishQuiz();
     else quiz.next();
   });
-  quiz.onUpdate = renderQuizUI;
+  if (focusedLanguage !== undefined) {
+    APP.querySelector(`[data-lang="${focusedLanguage}"]`).focus();
+  } else if (focusedOption !== undefined) {
+    APP.querySelector(`[data-option="${focusedOption}"]`).focus();
+  } else if (focusedJump !== undefined || focusedId === 'previousQuestion' || focusedId === 'nextQuestion') {
+    document.getElementById('question-title').focus();
+  }
+  quiz.onUpdate = () => {
+    saveProgress();
+    renderQuizUI();
+  };
   quiz.onComplete = () => {
     clearInterval(timerInterval);
+    saveProgress();
+    if (CONFIRM.open) CONFIRM.close();
     location.hash = '#/results';
   };
   startTimer();
@@ -398,6 +454,7 @@ function renderResults() {
     location.hash = '#/';
     return;
   }
+  STATE.language = questionLanguage(STATE.activeQuizId);
   const result = STATE.quiz.getResults();
   const detailMarkup = result.details.map((detail, index) => {
     const options = detail.question.options.map((option, optionIndex) => {
@@ -419,7 +476,7 @@ function renderResults() {
       `;
     }).join('');
     return `
-      <article class="review-card">
+      <article class="review-card${detail.correct ? ' is-right' : ''}">
         <h2>${escapeHtml(t('question'))} ${index + 1}</h2>
         <p class="review-question">${formatContent(detail.question.question)}</p>
         ${renderQuestionImage(detail.question.image)}
@@ -442,9 +499,17 @@ function renderResults() {
         <a class="button button-secondary" href="#/">${escapeHtml(t('home'))}</a>
       </div>
       <h2 class="section-heading">${escapeHtml(t('review'))}</h2>
-      <div class="review-list">${detailMarkup}</div>
+      ${languageSwitch(STATE.activeQuizId)}
+      <button class="button button-secondary button-small" id="wrongOnly" type="button" aria-pressed="${STATE.wrongOnly}">${escapeHtml(t('wrongOnly'))}</button>
+      ${result.correct === result.total ? `<p class="nothing-wrong">${escapeHtml(t('nothingWrong'))}</p>` : ''}
+      <div class="review-list${STATE.wrongOnly ? ' wrong-only' : ''}">${detailMarkup}</div>
     </section>
   `;
+  document.getElementById('wrongOnly').addEventListener('click', event => {
+    STATE.wrongOnly = !STATE.wrongOnly;
+    event.currentTarget.setAttribute('aria-pressed', String(STATE.wrongOnly));
+    APP.querySelector('.review-list').classList.toggle('wrong-only', STATE.wrongOnly);
+  });
   document.getElementById('retryQuiz').addEventListener('click', () => {
     const quizId = STATE.activeQuizId;
     STATE.quiz = null;
@@ -453,7 +518,7 @@ function renderResults() {
   });
 }
 
-async function render() {
+async function render({ moveFocus = false } = {}) {
   const renderId = ++STATE.renderId;
   APP.setAttribute('aria-busy', 'true');
   try {
@@ -461,24 +526,34 @@ async function render() {
     if (renderId !== STATE.renderId) return;
     const route = parseRoute();
     if (route.view === 'home') renderHome(registry);
-    else if (route.view === 'category') renderCategory(registry, route.id);
+    else if (route.view === 'category') renderHome(registry, route.id);
     else if (route.view === 'allQuestions') await renderAllQuestions(registry, route.quizId, renderId);
     else if (route.view === 'quiz') await renderQuiz(registry, route.id, renderId);
     else if (route.view === 'results') renderResults();
     else location.hash = '#/';
+    if (renderId !== STATE.renderId) return;
+    STATUS.textContent = '';
+    if (moveFocus) APP.focus();
   } catch (error) {
-    if (renderId === STATE.renderId) renderError(error, render);
+    if (renderId === STATE.renderId) {
+      STATUS.textContent = '';
+      renderError(error, () => render({ moveFocus: true }));
+    }
   } finally {
     if (renderId === STATE.renderId) APP.setAttribute('aria-busy', 'false');
   }
 }
 
-LANGUAGE_SELECT.addEventListener('change', () => {
-  STATE.language = LANGUAGE_SELECT.value;
-  document.documentElement.lang = STATE.language === 'np' ? 'ne' : 'en';
-  saveLanguage();
-  applyTheme(document.documentElement.dataset.theme);
-  render();
+// One handler for every language switch. Each switch names its own quiz.
+APP.addEventListener('click', async event => {
+  const button = event.target.closest('[data-lang]');
+  if (!button) return;
+  const { quiz, lang } = button.dataset;
+  saveLanguage(quiz, lang);
+  const scroll = window.scrollY;
+  await render();
+  window.scrollTo(0, scroll);
+  APP.querySelector(`[data-quiz="${quiz}"][data-lang="${lang}"]`)?.focus({ preventScroll: true });
 });
 THEME_TOGGLE.addEventListener('click', () => {
   const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -488,8 +563,16 @@ THEME_TOGGLE.addEventListener('click', () => {
 });
 if (SYSTEM_THEME_QUERY?.addEventListener) SYSTEM_THEME_QUERY.addEventListener('change', handleSystemThemeChange);
 else SYSTEM_THEME_QUERY?.addListener(handleSystemThemeChange);
-window.addEventListener('hashchange', render);
-loadSavedLanguage();
+window.addEventListener('hashchange', () => {
+  if (CONFIRM.open) CONFIRM.close();
+  render({ moveFocus: true });
+});
+// The router owns the URL hash, so the skip link must not change it.
+document.querySelector('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  APP.focus();
+});
 applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-renderLoading();
+// The static page already shows the home view.
+if (parseRoute().view !== 'home') renderLoading();
 render();

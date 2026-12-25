@@ -7,7 +7,10 @@
         "np": "सवारी चालक अनुमतिपत्र"
       },
       "hasSubcategories": true,
-      "languages": ["en", "np"],
+      "languages": [
+        "en",
+        "np"
+      ],
       "subcategories": [
         {
           "id": "ak",
@@ -19,15 +22,112 @@
           "timeLimitMinutes": 30,
           "examQuestionCount": 25,
           "passPercent": 60,
-          "languages": ["en", "np"],
+          "languages": [
+            "en",
+            "np"
+          ],
           "sections": [
-            {"id": "s1", "title": {"en": "Knowledge Related to Vehicle Operation", "np": "सवारी सञ्चालन सम्बन्धी ज्ञान"}, "pool": 130, "questionRange": [1, 130], "examCount": 6, "marksPerQuestion": 4},
-            {"id": "s2", "title": {"en": "Knowledge of Vehicle Laws", "np": "सवारी ऐन तथा नियम सम्बन्धी ज्ञान"}, "pool": 90, "questionRange": [131, 220], "examCount": 5, "marksPerQuestion": 4},
-            {"id": "s3", "title": {"en": "Technical and Mechanical Knowledge of Vehicles", "np": "सवारी साधनको प्राविधिक तथा यांत्रिक ज्ञान"}, "pool": 80, "questionRange": [221, 300], "examCount": 3, "marksPerQuestion": 4},
-            {"id": "s4", "title": {"en": "Conceptual Knowledge of Environmental Pollution", "np": "वातावरण प्रदूषण सम्बन्धी अवधारणात्मक ज्ञान"}, "pool": 30, "questionRange": [301, 330], "examCount": 2, "marksPerQuestion": 4},
-            {"id": "s5", "title": {"en": "Knowledge on Accident Awareness", "np": "दुर्घटना सचेतना सम्बन्धी ज्ञान"}, "pool": 60, "questionRange": [331, 390], "examCount": 3, "marksPerQuestion": 4},
-            {"id": "s6", "title": {"en": "Knowledge of Traffic Signals", "np": "ट्राफिक संकेत सम्बन्धी ज्ञान"}, "pool": 110, "questionRange": [391, 500], "examCount": 6, "marksPerQuestion": 4}
-          ]
+            {
+              "id": "s1",
+              "title": {
+                "en": "Knowledge Related to Vehicle Operation",
+                "np": "सवारी सञ्चालन सम्बन्धी ज्ञान"
+              },
+              "pool": 130,
+              "questionRange": [
+                1,
+                130
+              ],
+              "examCount": 6,
+              "marksPerQuestion": 4,
+              "slug": "vehicle-operation"
+            },
+            {
+              "id": "s2",
+              "title": {
+                "en": "Knowledge of Vehicle Laws",
+                "np": "सवारी ऐन तथा नियम सम्बन्धी ज्ञान"
+              },
+              "pool": 90,
+              "questionRange": [
+                131,
+                220
+              ],
+              "examCount": 5,
+              "marksPerQuestion": 4,
+              "slug": "vehicle-laws"
+            },
+            {
+              "id": "s3",
+              "title": {
+                "en": "Technical and Mechanical Knowledge of Vehicles",
+                "np": "सवारी साधनको प्राविधिक तथा यांत्रिक ज्ञान"
+              },
+              "pool": 80,
+              "questionRange": [
+                221,
+                300
+              ],
+              "examCount": 3,
+              "marksPerQuestion": 4,
+              "slug": "technical-knowledge"
+            },
+            {
+              "id": "s4",
+              "title": {
+                "en": "Conceptual Knowledge of Environmental Pollution",
+                "np": "वातावरण प्रदूषण सम्बन्धी अवधारणात्मक ज्ञान"
+              },
+              "pool": 30,
+              "questionRange": [
+                301,
+                330
+              ],
+              "examCount": 2,
+              "marksPerQuestion": 4,
+              "slug": "environment-pollution"
+            },
+            {
+              "id": "s5",
+              "title": {
+                "en": "Knowledge on Accident Awareness",
+                "np": "दुर्घटना सचेतना सम्बन्धी ज्ञान"
+              },
+              "pool": 60,
+              "questionRange": [
+                331,
+                390
+              ],
+              "examCount": 3,
+              "marksPerQuestion": 4,
+              "slug": "accident-awareness"
+            },
+            {
+              "id": "s6",
+              "title": {
+                "en": "Knowledge of Traffic Signals",
+                "np": "ट्राफिक संकेत सम्बन्धी ज्ञान"
+              },
+              "pool": 110,
+              "questionRange": [
+                391,
+                500
+              ],
+              "examCount": 6,
+              "marksPerQuestion": 4,
+              "slug": "traffic-signals"
+            }
+          ],
+          "slug": "category-a-k",
+          "officialUrl": "https://dotm.gov.np/content/112/written-test-questions-2082-83-for--ak--class/",
+          "check": {
+            "questions": 500,
+            "diagrams": 85,
+            "diagramRange": [
+              416,
+              500
+            ]
+          }
         },
         {
           "id": "b",
@@ -39,17 +139,144 @@
           "timeLimitMinutes": 30,
           "examQuestionCount": 25,
           "passPercent": 60,
-          "languages": ["en", "np"],
+          "languages": [
+            "en",
+            "np"
+          ],
           "sections": [
-            {"id": "s1", "title": {"en": "Knowledge Related to Vehicle Operation", "np": "सवारी सञ्चालन सम्बन्धी ज्ञान"}, "pool": 130, "questionRange": [1, 130], "examCount": 6, "marksPerQuestion": 4},
-            {"id": "s2", "title": {"en": "Knowledge Regarding Vehicle Acts and Rules", "np": "सवारी ऐन तथा नियम सम्बन्धी ज्ञान"}, "pool": 90, "questionRange": [131, 220], "examCount": 5, "marksPerQuestion": 4},
-            {"id": "s3", "title": {"en": "Technical and Mechanical Knowledge of Vehicles", "np": "सवारी साधनको प्राविधिक तथा यांत्रिक ज्ञान"}, "pool": 80, "questionRange": [221, 300], "examCount": 3, "marksPerQuestion": 4},
-            {"id": "s4", "title": {"en": "Conceptual Knowledge of Environmental Pollution", "np": "वातावरण प्रदूषण सम्बन्धी अवधारणात्मक ज्ञान"}, "pool": 30, "questionRange": [301, 330], "examCount": 2, "marksPerQuestion": 4},
-            {"id": "s5", "title": {"en": "Knowledge Related to Accident Awareness", "np": "दुर्घटना सचेतना सम्बन्धी ज्ञान"}, "pool": 60, "questionRange": [331, 390], "examCount": 3, "marksPerQuestion": 4},
-            {"id": "s6", "title": {"en": "Knowledge of Traffic Signals", "np": "ट्राफिक संकेत सम्बन्धी ज्ञान"}, "pool": 110, "questionRange": [391, 500], "examCount": 6, "marksPerQuestion": 4}
-          ]
+            {
+              "id": "s1",
+              "title": {
+                "en": "Knowledge Related to Vehicle Operation",
+                "np": "सवारी सञ्चालन सम्बन्धी ज्ञान"
+              },
+              "pool": 130,
+              "questionRange": [
+                1,
+                130
+              ],
+              "examCount": 6,
+              "marksPerQuestion": 4,
+              "slug": "vehicle-operation"
+            },
+            {
+              "id": "s2",
+              "title": {
+                "en": "Knowledge Regarding Vehicle Acts and Rules",
+                "np": "सवारी ऐन तथा नियम सम्बन्धी ज्ञान"
+              },
+              "pool": 90,
+              "questionRange": [
+                131,
+                220
+              ],
+              "examCount": 5,
+              "marksPerQuestion": 4,
+              "slug": "vehicle-laws"
+            },
+            {
+              "id": "s3",
+              "title": {
+                "en": "Technical and Mechanical Knowledge of Vehicles",
+                "np": "सवारी साधनको प्राविधिक तथा यांत्रिक ज्ञान"
+              },
+              "pool": 80,
+              "questionRange": [
+                221,
+                300
+              ],
+              "examCount": 3,
+              "marksPerQuestion": 4,
+              "slug": "technical-knowledge"
+            },
+            {
+              "id": "s4",
+              "title": {
+                "en": "Conceptual Knowledge of Environmental Pollution",
+                "np": "वातावरण प्रदूषण सम्बन्धी अवधारणात्मक ज्ञान"
+              },
+              "pool": 30,
+              "questionRange": [
+                301,
+                330
+              ],
+              "examCount": 2,
+              "marksPerQuestion": 4,
+              "slug": "environment-pollution"
+            },
+            {
+              "id": "s5",
+              "title": {
+                "en": "Knowledge Related to Accident Awareness",
+                "np": "दुर्घटना सचेतना सम्बन्धी ज्ञान"
+              },
+              "pool": 60,
+              "questionRange": [
+                331,
+                390
+              ],
+              "examCount": 3,
+              "marksPerQuestion": 4,
+              "slug": "accident-awareness"
+            },
+            {
+              "id": "s6",
+              "title": {
+                "en": "Knowledge of Traffic Signals",
+                "np": "ट्राफिक संकेत सम्बन्धी ज्ञान"
+              },
+              "pool": 110,
+              "questionRange": [
+                391,
+                500
+              ],
+              "examCount": 6,
+              "marksPerQuestion": 4,
+              "slug": "traffic-signals"
+            }
+          ],
+          "slug": "category-b",
+          "officialUrl": "https://dotm.gov.np/content/111/-b--written-examination-questions-for-class-2082-83/",
+          "check": {
+            "questions": 500,
+            "diagrams": 85,
+            "diagramRange": [
+              416,
+              500
+            ]
+          }
         }
-      ]
+      ],
+      "slug": "driving-license",
+      "signSource": "b",
+      "guide": {
+        "en": {
+          "topic": "Nepal driving license",
+          "indexTitle": "Nepal driving license written exam questions and answers",
+          "indexDescription": "Nepal driving license (likhit) written exam questions with answers for Category A/K and B, arranged by subject.",
+          "diagramsTitle": "Nepal traffic signs with meanings and answers",
+          "diagramsDescription": "Traffic sign diagrams from the Nepal driving license question banks for Category A/K and B, each with its correct answer.",
+          "diagramsLink": "Nepal traffic signs with answers",
+          "format": [
+            "The Department of Transport Management question collection for Category B (fiscal year 2082/83) states that the written exam asks 25 questions from a bank of 500, and that a score of 60% or above passes.",
+            "The practice test on this site asks 25 questions and passes at 60%. Its 30-minute timer is a setting of this site."
+          ],
+          "disclaimer": "This is an independent practice site, not a government website. Check current rules and questions with the Department of Transport Management before your exam."
+        },
+        "ne": {
+          "topic": "नेपाल सवारी लाइसेन्स",
+          "indexTitle": "सवारी चालक अनुमतिपत्र लिखित परीक्षाका प्रश्न र उत्तर",
+          "indexDescription": "वर्ग क / ट (A / K) र वर्ग ख (B) को सवारी लाइसेन्स लिखित परीक्षाका प्रश्न र उत्तर, विषय अनुसार।",
+          "diagramsTitle": "नेपालका ट्राफिक संकेत र तिनका अर्थ",
+          "diagramsDescription": "वर्ग क / ट र वर्ग ख का प्रश्न संग्रहका ट्राफिक संकेतका चित्र र सही उत्तर।",
+          "diagramsLink": "ट्राफिक संकेत र तिनका अर्थ",
+          "format": [
+            "यातायात व्यवस्था विभागको वर्ग ख प्रश्न संग्रह (आर्थिक वर्ष २०८२/८३) अनुसार लिखित परीक्षामा ५०० प्रश्नमध्येबाट २५ प्रश्न सोधिन्छन् र ६०% वा सोभन्दा बढी अंक ल्याए उत्तीर्ण हुइन्छ।",
+            "यस साइटको अभ्यास परीक्षामा २५ प्रश्न सोधिन्छन् र ६०% मा उत्तीर्ण हुइन्छ। ३० मिनेटको समय सीमा यस साइटको आफ्नै व्यवस्था हो।"
+          ],
+          "disclaimer": "यो स्वतन्त्र अभ्यास साइट हो, सरकारी वेबसाइट होइन। परीक्षा अघि हालको नियम र प्रश्न यातायात व्यवस्था विभागबाट पुष्टि गर्नुहोस्।"
+        }
+      }
     }
   ]
 }

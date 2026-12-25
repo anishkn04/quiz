@@ -125,6 +125,40 @@ export class QuizEngine {
     return shuffled;
   }
 
+  goTo(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.totalQuestions || index === this.currentIndex) return;
+    this.currentIndex = index;
+    this.notifyUpdate();
+  }
+
+  // What is needed to continue this attempt after a page reload.
+  snapshot() {
+    return {
+      numbers: this.selectedQuestions.map(question => question.number),
+      answers: [...this.answers],
+      currentIndex: this.currentIndex,
+      startTime: this.startTime,
+    };
+  }
+
+  // Returns null when the saved attempt no longer fits the quiz or its time is over.
+  static restore(questions, config, saved, options) {
+    const engine = new QuizEngine(questions, config, options);
+    const byNumber = new Map(Object.values(engine.questionPool).flat().map(question => [question.number, question]));
+    const { numbers, answers, currentIndex, startTime } = saved ?? {};
+    if (!Array.isArray(numbers) || !Array.isArray(answers) || !Number.isFinite(startTime)
+        || numbers.length !== engine.totalQuestions || answers.length !== numbers.length
+        || new Set(numbers).size !== numbers.length || !numbers.every(number => byNumber.has(number))) return null;
+    const selected = numbers.map(number => byNumber.get(number));
+    if (!answers.every((answer, i) => answer === null
+        || (Number.isInteger(answer) && answer >= 0 && answer < selected[i].options.length))) return null;
+    engine.selectedQuestions = selected;
+    engine.answers = [...answers];
+    engine.currentIndex = Number.isInteger(currentIndex) && currentIndex >= 0 && currentIndex < numbers.length ? currentIndex : 0;
+    engine.startTime = startTime;
+    return engine.getTimeLeft() === 0 ? null : engine;
+  }
+
   getCurrent() {
     if (this.currentIndex >= this.totalQuestions) return null;
     const q = this.selectedQuestions[this.currentIndex];
