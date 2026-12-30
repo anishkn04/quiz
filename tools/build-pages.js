@@ -4,7 +4,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANG } from '../js/lang.js';
-import { escapeHtml, homeMarkup, quizzesOf } from '../js/home.js';
+import { escapeHtml, homeMarkup, quizDisplayTitle, quizzesOf } from '../js/home.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const themeButton = label => `<button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14.5A8.5 8.5 0 0 1 9.5 3 8.5 8.5 0 1 0 21 14.5z"/></svg><svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>`;
@@ -12,15 +12,18 @@ const SITE = 'https://anishkn.com.np/quiz/';
 const read = async file => JSON.parse(await readFile(path.join(root, file), 'utf8'));
 const LANGUAGES = ['ne', 'en'];
 
-// Wording shared by every topic. Topic-specific text lives in data/quizzes.json.
+// Study page labels. Topic-specific text lives in data/quizzes.json.
 const TEXT = {
   en: {
     key: 'en', other: 'नेपाली',
-    categoryTitle: name => `${name} written exam questions`,
-    categoryDescription: (topic, name) => `Subjects and questions for the ${topic} written exam, ${name}.`,
-    sectionTitle: (section, name) => `${section}: ${name} questions and answers`,
-    sectionDescription: (topic, section, name, count) => `${count} ${topic} questions with answers on ${section.toLowerCase()} for ${name}.`,
-    rootDescription: 'Written exam questions and answers, arranged by topic and subject.',
+    breadcrumb: 'Breadcrumb',
+    rootTitle: 'Nepal driving test study guides',
+    rootDescription: 'Study for the Nepal driving license written exam. Find questions and answers by vehicle category, or review traffic signs and their meanings.',
+    categoryTitle: name => `${name}: written exam questions`,
+    categoryDescription: name => `Review written exam questions and answers for ${name} in Nepal, then take a timed driving license practice test.`,
+    sectionTitle: section => `${section}: questions and answers`,
+    sectionDescription: (section, name, count) => `Review ${count} questions and answers on ${section.toLowerCase()} for the ${name} driving license written exam in Nepal.`,
+    quizPractice: name => `${name} practice test`,
     officialLink: name => `Official question collection for ${name}`,
     count: n => `${n} questions`,
     practise: 'Start a timed practice test',
@@ -28,11 +31,14 @@ const TEXT = {
   },
   ne: {
     key: 'np', other: 'English',
-    categoryTitle: name => `${name} लिखित परीक्षाका प्रश्न`,
-    categoryDescription: (topic, name) => `${topic}: ${name} को लिखित परीक्षाका विषय र प्रश्नहरू।`,
-    sectionTitle: (section, name) => `${section}: ${name} का प्रश्न र उत्तर`,
-    sectionDescription: (topic, section, name, count) => `${topic}, ${name}: ${section} सम्बन्धी ${count} प्रश्न र तिनका उत्तर।`,
-    rootDescription: 'लिखित परीक्षाका प्रश्न र उत्तर, विषय अनुसार।',
+    breadcrumb: 'पृष्ठको बाटो',
+    rootTitle: 'सवारी लाइसेन्स लिखित परीक्षाको अध्ययन सामग्री',
+    rootDescription: 'नेपालको सवारी लाइसेन्स लिखित परीक्षाका प्रश्न र उत्तर सवारीको वर्गअनुसार पढ्नुहोस्। ट्राफिक संकेत र तिनका अर्थ पनि हेर्न सक्नुहुन्छ।',
+    categoryTitle: name => `${name}: लिखित परीक्षाका प्रश्न`,
+    categoryDescription: name => `${name} का लागि सवारी लाइसेन्स लिखित परीक्षाका प्रश्न र उत्तर पढ्नुहोस् र समय तोकिएको अभ्यास परीक्षा दिनुहोस्।`,
+    sectionTitle: section => `${section}: प्रश्न र उत्तर`,
+    sectionDescription: (section, name, count) => `${name} को सवारी लाइसेन्स लिखित परीक्षाका लागि ${section} सम्बन्धी ${count} प्रश्न र उत्तर पढ्नुहोस्।`,
+    quizPractice: name => `${name} को अभ्यास परीक्षा`,
     officialLink: name => `${name} को आधिकारिक प्रश्न संग्रह`,
     count: n => `${n} प्रश्न`,
     practise: 'समय तोकिएको अभ्यास परीक्षा सुरु गर्नुहोस्',
@@ -40,17 +46,40 @@ const TEXT = {
   },
 };
 
+const SUBJECTS = {
+  'vehicle-operation': { en: 'Vehicle operation', np: 'सवारी सञ्चालन' },
+  'vehicle-laws': { en: 'Vehicle laws and rules', np: 'सवारी ऐन तथा नियम' },
+  'technical-knowledge': { en: 'Vehicle mechanics', np: 'सवारी साधनको प्राविधिक तथा यान्त्रिक ज्ञान' },
+  'environment-pollution': { en: 'Environmental pollution', np: 'वातावरण प्रदूषण' },
+  'accident-awareness': { en: 'Accident awareness', np: 'दुर्घटना सचेतना' },
+  'traffic-signals': { en: 'Traffic signs and signals', np: 'ट्राफिक संकेत' },
+};
+
 // `route` is the path below guide/<lang>/, either empty or ending in a slash.
-function page(lang, route, { title, description, crumbs, body, languages, topic, disclaimer }) {
+function page(lang, route, { title, description, crumbs, current, body, languages, titleSuffix, disclaimer }) {
   const text = TEXT[lang];
   const labels = LANG[text.key];
   const file = `guide/${lang}/${route}`;
   const up = '../'.repeat(file.split('/').length - 1);
   const alternate = other => `${SITE}guide/${other}/${route}`;
   const otherLang = languages.find(other => other !== lang);
-  const fullTitle = topic ? `${title} | ${topic}` : title;
-  const trail = [[labels.home, `${up}`], ...crumbs]
-    .map(([label, href]) => `<a class="back-link" href="${href}">${escapeHtml(label)}</a>`).join(' / ');
+  const canonical = `${SITE}${file}`;
+  const fullTitle = titleSuffix ? `${title} | ${titleSuffix}` : title;
+  const parents = [[labels.home, up], ...crumbs];
+  const trail = [
+    ...parents.map(([label, href]) => `<a class="back-link" href="${href}">${escapeHtml(label)}</a>`),
+    `<span aria-current="page">${escapeHtml(current)}</span>`,
+  ].join(' <span aria-hidden="true">/</span> ');
+  const breadcrumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [...parents, [current, canonical]].map(([name, href], index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      item: new URL(href, canonical).href,
+    })),
+  };
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -58,16 +87,17 @@ function page(lang, route, { title, description, crumbs, body, languages, topic,
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-  <link rel="canonical" href="${SITE}${file}">
+  <link rel="canonical" href="${canonical}">
 ${languages.length > 1 ? `${languages.map(other => `  <link rel="alternate" hreflang="${other}" href="${alternate(other)}">`).join('\n')}
   <link rel="alternate" hreflang="x-default" href="${alternate(languages[0])}">\n` : ''}  <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="${SITE}${file}">
+  <meta property="og:url" content="${canonical}">
   <meta property="og:image" content="${SITE}icons/preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">${JSON.stringify(breadcrumbs).replace(/</g, '\\u003c')}</script>
   <script>
     try {
       const saved = localStorage.getItem('quiz-theme');
@@ -89,7 +119,7 @@ ${languages.length > 1 ? `${languages.map(other => `  <link rel="alternate" href
     </div>
   </header>
   <main class="app-main guide">
-    <nav aria-label="breadcrumb">${trail}</nav>
+    <nav aria-label="${text.breadcrumb}">${trail}</nav>
     <h1>${escapeHtml(title)}</h1>
 ${body}
   </main>
@@ -102,7 +132,9 @@ ${body}
 `;
 }
 
-const startButton = (text, href) => `    <a class="button button-primary guide-start" href="${href}">${text.practise}</a>`;
+const practiceHref = (up, quiz) => `${up}#/quiz/${encodeURIComponent(quiz.id)}`;
+const startButton = (text, up, quiz) => `    <a class="button button-primary guide-start" href="${practiceHref(up, quiz)}">${text.practise}</a>`;
+const intro = description => `    <p>${escapeHtml(description)}</p>`;
 
 const officialLink = (text, quiz) => quiz.officialUrl
   ? `    <p><a href="${escapeHtml(quiz.officialUrl)}" rel="noopener">${escapeHtml(text.officialLink(quiz.title[text.key]))}</a></p>`
@@ -144,56 +176,68 @@ export async function buildPages() {
   for (const lang of LANGUAGES) {
     const text = TEXT[lang];
     const { key } = text;
+    const labels = LANG[key];
     const topics = categories.filter(category => category.guide[lang]);
     if (!topics.length) continue;
     const add = (route, options) => files.set(`guide/${lang}/${route}index.html`, page(lang, route, options));
 
     add('', {
-      title: LANG[key].allGuides,
+      title: text.rootTitle,
       description: text.rootDescription,
       crumbs: [],
+      current: labels.allGuides,
       languages: LANGUAGES.filter(other => categories.some(category => category.guide[other])),
-      body: links(topics.map(category => [category.guide[lang].indexTitle, `${category.slug}/`])),
+      body: [
+        intro(text.rootDescription),
+        links(topics.map(category => [category.guide[lang].indexTitle, `${category.slug}/`])),
+      ].join('\n'),
     });
 
     for (const category of topics) {
       const meta = category.guide[lang];
       const common = {
         languages: LANGUAGES.filter(other => category.guide[other]),
-        topic: meta.topic,
         disclaimer: meta.disclaimer,
       };
       const base = `${category.slug}/`;
       const hasDiagrams = meta.diagramsTitle && category.quizzes.some(quiz => quiz.questions.some(([, q]) => q.image));
-      const home = [LANG[key].allGuides, '../'];
+      const practiceLinks = up => links(category.quizzes.map(quiz => [
+        text.quizPractice(quizDisplayTitle(quiz, key)), practiceHref(up, quiz),
+      ]));
 
       add(base, {
         ...common,
         title: meta.indexTitle,
         description: meta.indexDescription,
-        crumbs: [home],
+        crumbs: [[labels.allGuides, '../']],
+        current: meta.topic,
         body: [
-          links([...category.quizzes.map(quiz => [quiz.title[key], `${quiz.slug}/`]), ...(hasDiagrams ? [[meta.diagramsTitle, 'traffic-signs/']] : [])]),
+          links([...category.quizzes.map(quiz => [quizDisplayTitle(quiz, key), `${quiz.slug}/`]), ...(hasDiagrams ? [[meta.diagramsTitle, 'traffic-signs/']] : [])]),
+          practiceLinks('../../../'),
           meta.format ? `    <h2>${text.formatHeading}</h2>\n${meta.format.map(line => `    <p>${escapeHtml(line)}</p>`).join('\n')}` : '',
           ...category.quizzes.map(quiz => officialLink(text, quiz)),
         ].filter(Boolean).join('\n'),
       });
 
       for (const quiz of category.quizzes) {
-        const name = quiz.title[key];
+        const name = quizDisplayTitle(quiz, key);
+        const description = text.categoryDescription(name);
         const sections = quiz.sections.map(section => ({
           ...section,
+          subject: SUBJECTS[section.slug]?.[key] ?? section.title[key],
           entries: quiz.questions.filter(([n]) => n >= section.questionRange[0] && n <= section.questionRange[1]),
         }));
-        const crumbs = [[LANG[key].allGuides, '../../'], [meta.topic, '../']];
+        const crumbs = [[labels.allGuides, '../../'], [meta.topic, '../']];
         add(`${base}${quiz.slug}/`, {
           ...common,
           title: text.categoryTitle(name),
-          description: text.categoryDescription(meta.topic, name),
+          description,
           crumbs,
+          current: name,
           body: [
-            startButton(text, `../../../../#/quiz/${quiz.id}`),
-            links(sections.map(s => [`${s.title[key]} (${text.count(s.entries.length)})`, `${s.slug}/`])),
+            intro(description),
+            startButton(text, '../../../../', quiz),
+            links(sections.map(s => [`${s.subject} (${text.count(s.entries.length)})`, `${s.slug}/`])),
             officialLink(text, quiz),
           ].filter(Boolean).join('\n'),
         });
@@ -201,13 +245,18 @@ export async function buildPages() {
           const neighbours = [sections[index - 1], sections[index + 1]].filter(Boolean);
           add(`${base}${quiz.slug}/${section.slug}/`, {
             ...common,
-            title: text.sectionTitle(section.title[key], name),
-            description: text.sectionDescription(meta.topic, section.title[key], name, section.entries.length),
-            crumbs: [[LANG[key].allGuides, '../../../'], [meta.topic, '../../'], [name, '../']],
+            title: text.sectionTitle(section.subject),
+            titleSuffix: name,
+            description: text.sectionDescription(section.subject, name, section.entries.length),
+            crumbs: [[labels.allGuides, '../../../'], [meta.topic, '../../'], [name, '../']],
+            current: section.subject,
             body: [
-              startButton(text, `../../../../../#/quiz/${quiz.id}`),
+              startButton(text, '../../../../../', quiz),
               questionList(section.entries, key, '../../../../../'),
-              links(neighbours.map(s => [s.title[key], `../${s.slug}/`])),
+              links([
+                ...neighbours.map(s => [s.subject, `../${s.slug}/`]),
+                ...(hasDiagrams && section.slug === 'traffic-signals' ? [[meta.diagramsTitle, '../../traffic-signs/']] : []),
+              ]),
             ].join('\n'),
           });
         });
@@ -218,9 +267,12 @@ export async function buildPages() {
           ...common,
           title: meta.diagramsTitle,
           description: meta.diagramsDescription,
-          crumbs: [[LANG[key].allGuides, '../../'], [meta.topic, '../']],
+          crumbs: [[labels.allGuides, '../../'], [meta.topic, '../']],
+          current: meta.diagramsLink || meta.diagramsTitle,
           // Categories that share one set of signs name the quiz to take it from, so none repeats.
-          body: `    <ul class="sign-grid">\n${category.quizzes
+          body: `${intro(meta.diagramsDescription)}
+${practiceLinks('../../../../')}
+    <ul class="sign-grid">\n${category.quizzes
             .filter(quiz => !category.signSource || quiz.id === category.signSource)
             .flatMap(quiz => quiz.questions.filter(([, q]) => q.image))
             .map(([, q]) => `      <li>${image(q, key, '../../../../')}<p><strong>${escapeHtml(q[`options_${key}`][q.answer])}</strong></p></li>`)

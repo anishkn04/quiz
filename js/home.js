@@ -38,6 +38,11 @@ export function quizzesOf(category) {
   return category.subcategories?.length ? category.subcategories : [category];
 }
 
+export function quizDisplayTitle(quiz, key) {
+  if (quiz.id !== 'ak') return quiz.title[key];
+  return key === 'np' ? 'वर्ग क/ट (मोटरसाइकल र स्कुटर)' : 'Category A/K (Motorcycle and Scooter)';
+}
+
 export function homeMarkup(registry, { categoryId, inProgress = new Set() } = {}) {
   const text = LANG.en;
   const title = item => escapeHtml(item.en);
@@ -55,7 +60,7 @@ export function homeMarkup(registry, { categoryId, inProgress = new Set() } = {}
       return `
         <article class="quiz-card">
           <div>
-            <h3>${title(quiz.title)}</h3>
+            <h3>${escapeHtml(quizDisplayTitle(quiz, 'en'))}</h3>
             <p class="choice-detail">${escapeHtml(details)}</p>
           </div>
           ${languageSwitch(quiz.id)}
@@ -75,12 +80,19 @@ export function homeMarkup(registry, { categoryId, inProgress = new Set() } = {}
       <h2 class="section-heading">${title(category.title)}</h2>
       <div class="quiz-grid">${cards}</div>${signs}`;
   }).join('');
+  const guideLinks = [['en', LANG.en], ['ne', LANG.np]]
+    .filter(([lang]) => categories.some(category => category.guide?.[lang]))
+    .map(([lang, labels]) => `<li><a href="guide/${lang}/" lang="${lang}" hreflang="${lang}">${escapeHtml(labels.guideLink)}</a></li>`)
+    .join('\n        ');
 
   return `
     <section class="choice-page" aria-labelledby="page-title">
       ${categoryId ? `<a class="back-link" href="#/">${text.home}</a>` : ''}
-      <h1 id="page-title">${text.homeTitle}</h1>
-      <p>${text.homeIntro}</p>
+      <h1 id="page-title">${escapeHtml(text.homeTitle)}</h1>
+      <p>${escapeHtml(text.homeIntro)}</p>
       ${groups || `<p class="empty-state">${text.noQuizzes}</p>`}
+      ${guideLinks ? `<ul class="study-links">
+        ${guideLinks}
+      </ul>` : ''}
     </section>`;
 }

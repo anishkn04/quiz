@@ -1,3 +1,18 @@
+/* Fontsource Variable: Inter 6.0.1 Latin and Noto Sans Devanagari 6.0.0 Devanagari. */
+@font-face {
+  font-family: Inter;
+  src: url("../fonts/inter.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url("../fonts/noto-sans-devanagari.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200B-200D, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+
 :root {
   color-scheme: light;
   --page: #f3f6fa;
@@ -47,7 +62,8 @@ body {
   flex-direction: column;
   background: var(--page);
   color: var(--text);
-  font-family: Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font-family: Inter, "Noto Sans Devanagari", system-ui, Mangal, sans-serif;
+  overflow-wrap: anywhere;
   line-height: 1.55;
 }
 button, select, input { font: inherit; }
@@ -56,7 +72,7 @@ button:disabled, select:disabled { cursor: not-allowed; }
 a { color: var(--blue); }
 a:hover { color: var(--blue-hover); }
 a:active, button:active { transform: translateY(1px); }
-button:focus-visible, a:focus-visible, select:focus-visible {
+:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
@@ -138,7 +154,8 @@ button:focus-visible, a:focus-visible, select:focus-visible {
   margin: 0 auto;
   padding: 1.25rem 0 2rem;
 }
-.app-main:focus, #question-title:focus:not(:focus-visible) { outline: none; }
+.app-main:focus-visible { outline-offset: -3px; }
+.quiz-page :focus { scroll-margin-bottom: 5rem; }
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -159,6 +176,7 @@ button:focus-visible, a:focus-visible, select:focus-visible {
   background: var(--surface);
 }
 h1, h2 { line-height: 1.3; }
+h1:lang(ne), h2:lang(ne), .language-piece:lang(ne) { line-height: 1.55; }
 h1 { font-size: clamp(1.5rem, 5vw, 2rem); }
 h2 { font-size: 1.2rem; }
 
@@ -203,7 +221,7 @@ h2 { font-size: 1.2rem; }
 }
 
 .quiz-page { display: grid; gap: 0.65rem; }
-.quiz-meta { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.quiz-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .progress-label { color: var(--text); font-weight: 700; }
 .timer { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .timer-warning { color: var(--red); }
@@ -231,7 +249,6 @@ h2 { font-size: 1.2rem; }
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--border);
-  font-family: "Noto Sans Devanagari", Inter, system-ui, sans-serif;
 }
 .answer-list { display: grid; gap: 0.4rem; }
 .answer-option {
@@ -428,13 +445,21 @@ h2 { font-size: 1.2rem; }
 .question-grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 0.35rem; margin-bottom: 0.6rem; }
 .question-grid-list button { min-height: 44px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; }
 .question-grid-list button.answered { background: var(--blue-pale); border-color: var(--blue); font-weight: 700; }
-.question-grid-list button[aria-current="step"] { outline: 3px solid var(--blue); outline-offset: -3px; }
+.question-grid-list button[aria-current="step"] { box-shadow: inset 0 0 0 2px var(--blue); }
+.question-grid-list button:hover, .question-grid summary:hover, .language-switch button:hover { text-decoration: underline; }
+.question-grid-list button.answered::after, .answer-option.selected .option-marker::after,
+#wrongOnly[aria-pressed="true"]::after { content: "✓" / ""; }
+.answer-option.selected .option-marker { display: inline-flex; justify-content: center; align-items: center; }
 .quiz-actions-fixed { position: sticky; bottom: 0; padding-block: 0.6rem; background: var(--page); }
 .review-list.wrong-only .is-right { display: none; }
 .confirm-dialog { margin: auto; width: min(100% - 2rem, 24rem); padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
 .confirm-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 .confirm-dialog form { display: grid; gap: 1rem; }
 .guide-start { justify-self: start; }
+
+@media (max-height: 480px), (max-width: 300px) {
+  .quiz-actions-fixed { position: static; }
+}
 
 @media (max-width: 560px) {
   .app-header { gap: 0.35rem; padding-inline: 0.5rem; }

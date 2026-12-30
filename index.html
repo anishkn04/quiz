@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
-  <title>Nepal Driving License Practice Quiz | नेपाल सवारी लाइसेन्स लिखित परीक्षा अभ्यास</title>
-  <meta name="description" content="Practice Nepal driving license tests and review questions for Category A/K and B in English and Nepali.">
+  <title>Nepal Driving License Online Practice Test</title>
+  <meta name="description" content="Practice Nepal’s written driving license exam in English or Nepali. Take a timed Category A/K or B test and review questions, answers and traffic signs.">
   <link rel="canonical" href="https://anishkn.com.np/quiz/">
-  <meta property="og:title" content="Nepal Driving License Practice Quiz | नेपाल सवारी लाइसेन्स लिखित परीक्षा अभ्यास">
-  <meta property="og:description" content="Practice Nepal driving license tests and review questions for Category A/K and B in English and Nepali.">
+  <meta property="og:title" content="Nepal Driving License Online Practice Test">
+  <meta property="og:description" content="Practice Nepal’s written driving license exam in English or Nepali. Take a timed Category A/K or B test and review questions, answers and traffic signs.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://anishkn.com.np/quiz/">
   <meta property="og:image" content="https://anishkn.com.np/quiz/icons/preview.png">
@@ -34,10 +34,7 @@
   </script>
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -55,14 +52,14 @@
     <!-- home:start -->
     <section class="choice-page" aria-labelledby="page-title">
 
-      <h1 id="page-title">Nepal driving license practice quiz</h1>
-      <p>Practise written exam questions for Category A/K and Category B in English and Nepali.</p>
+      <h1 id="page-title">Nepal driving license online practice test</h1>
+      <p>Take a timed test for Category A/K (motorcycle and scooter) or Category B (car, jeep and van). Review driving test questions and answers in English or Nepali.</p>
 
       <h2 class="section-heading">Driving License</h2>
       <div class="quiz-grid">
         <article class="quiz-card">
           <div>
-            <h3>Category A / K</h3>
+            <h3>Category A/K (Motorcycle and Scooter)</h3>
             <p class="choice-detail">25 questions · 30 minutes</p>
           </div>
           <div class="language-switch" role="group" aria-label="Question language"><button type="button" lang="ne" data-quiz="ak" data-lang="np" aria-pressed="true">नेपाली</button><button type="button" lang="en" data-quiz="ak" data-lang="en" aria-pressed="false">English</button><button type="button" lang="en" data-quiz="ak" data-lang="both" aria-pressed="false">Both</button></div>
@@ -88,6 +85,10 @@
         <span>Traffic signs</span>
         <span class="choice-detail">Every sign with its meaning</span>
       </a>
+      <ul class="study-links">
+        <li><a href="guide/en/" lang="en" hreflang="en">Questions and answers by category</a></li>
+        <li><a href="guide/ne/" lang="ne" hreflang="ne">वर्ग अनुसार प्रश्न र उत्तर</a></li>
+      </ul>
     </section>
     <!-- home:end -->
   </main>
@@ -97,9 +98,9 @@
     <p>Built by <a href="https://anishkn.com.np/" target="_blank" rel="noopener">Anish Kumar Neupane<span class="visually-hidden"> (opens in a new tab)</span></a></p>
   </footer>
 
-  <dialog id="confirmDialog" class="confirm-dialog">
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmMessage">
     <form method="dialog">
-      <p></p>
+      <p id="confirmMessage"></p>
       <div class="results-actions">
         <button class="button button-secondary" value="cancel"></button>
         <button class="button button-primary" value="ok"></button>

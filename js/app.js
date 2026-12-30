@@ -34,6 +34,8 @@ function applyLanguage(route) {
   STATE.uiLanguage = getUiLanguage(STATE.language);
   document.documentElement.lang = STATE.uiLanguage === 'np' ? 'ne' : 'en';
   document.title = t('pageTitle');
+  document.querySelector('.app-title').textContent = t('siteName');
+  document.querySelector('.app-header nav').setAttribute('aria-label', t('navigation'));
   document.querySelector('.skip-link').textContent = t('skip');
   const footer = document.querySelector('.app-footer p');
   footer.replaceChildren(
@@ -44,7 +46,7 @@ function applyLanguage(route) {
     document.createTextNode(t('builtByAfter')),
   );
   const link = footer.querySelector('a');
-  link.append('Anish Kumar Neupane');
+  link.append(Object.assign(document.createElement('span'), { lang: 'en', textContent: 'Anish Kumar Neupane' }));
   const notice = document.createElement('span');
   notice.className = 'visually-hidden';
   notice.textContent = ` ${t('newTab')}`;
@@ -158,7 +160,7 @@ function localizedText(text) {
 
 function formatContent(text) {
   if (STATE.language === 'en') {
-    return `<span lang="en">${escapeHtml(text.en || text.np || t('unavailableTranslation'))}</span>`;
+    return `<span lang="${!text.en && text.np ? 'ne' : 'en'}">${escapeHtml(text.en || text.np || t('unavailableTranslation'))}</span>`;
   }
   if (STATE.language === 'np') {
     const content = text.np || text.en || t('unavailableTranslation');
@@ -205,7 +207,24 @@ function renderHome(registry, categoryId) {
     location.hash = '#/';
     return;
   }
+  // The static home is already usable while the registry is in flight.
+  const controls = '.choice-page :is(a, button)';
+  const index = [...APP.querySelectorAll(controls)].indexOf(document.activeElement);
   APP.innerHTML = homeMarkup(registry.raw, { categoryId, inProgress: quizzesInProgress(registry) });
+  if (index >= 0) APP.querySelectorAll(controls)[index]?.focus({ preventScroll: true });
+}
+
+// Keep the static cards usable even before the registry has arrived.
+function syncCardLanguage(card) {
+  const lang = questionLanguage(card.querySelector('[data-quiz]').dataset.quiz);
+  for (const item of card.querySelectorAll('[data-lang]')) {
+    item.setAttribute('aria-pressed', String(item.dataset.lang === lang));
+  }
+  const study = card.querySelector('a[href^="guide/"]');
+  if (study) {
+    const path = study.getAttribute('href');
+    study.setAttribute('href', path.replace(/^guide\/(en|ne)\//, `guide/${lang === 'np' ? 'ne' : 'en'}/`));
+  }
 }
 
 const progressKey = quizId => `quiz-progress:${quizId}`;
@@ -241,7 +260,10 @@ function confirmAction(message, confirmLabel) {
 
 function getQuestionData(path) {
   if (!questionDataCache.has(path)) {
-    const promise = fetchJson(path).catch(error => {
+    const promise = fetchJson(path).then(data => {
+      if (!data || Array.isArray(data) || !Object.keys(data).length) throw new Error('Empty question bank.');
+      return data;
+    }).catch(error => {
       questionDataCache.delete(path);
       throw error;
     });
@@ -373,7 +395,8 @@ function renderQuizUI() {
     `;
   }).join('');
   const jumps = quiz.answers.map((answer, index) => `
-    <button type="button" data-jump="${index}" class="${answer === null ? '' : 'answered'}"${index === current.index ? ' aria-current="step"' : ''}>${index + 1}</button>
+    <button type="button" data-jump="${index}" class="${answer === null ? '' : 'answered'}"${index === current.index ? ' aria-current="step"' : ''}
+      aria-label="${escapeHtml(t('question'))} ${index + 1}, ${escapeHtml(t(answer === null ? 'unanswered' : 'answered'))}">${index + 1}</button>
   `).join('');
   const timeLeft = quiz.getTimeLeft();
   const focused = APP.contains(document.activeElement) ? document.activeElement : null;
@@ -388,7 +411,7 @@ function renderQuizUI() {
         <button class="button button-secondary button-small" id="exitQuiz" type="button">${escapeHtml(t('exitTest'))}</button>
         <p class="progress-label">${escapeHtml(t('question'))} ${current.index + 1} ${escapeHtml(t('of'))} ${quiz.totalQuestions}</p>
         ${timeLeft === null ? '' : `
-          <p class="timer${timeLeft <= 60 ? ' timer-warning' : ''}" id="quizTimer" aria-label="${escapeHtml(t('timeLeft'))}">
+          <p role="timer" class="timer${timeLeft <= 60 ? ' timer-warning' : ''}" id="quizTimer" aria-label="${escapeHtml(t('timeLeft'))}">
             <span id="timerText">${formatTime(timeLeft)}</span>
           </p>
         `}
@@ -546,13 +569,16 @@ function renderResults() {
 }
 
 async function render({ moveFocus = false } = {}) {
+  clearInterval(timerInterval);
   const renderId = ++STATE.renderId;
   const route = parseRoute();
   applyLanguage(route);
   APP.setAttribute('aria-busy', 'true');
   if (!STATE.registry) {
-    if (route.view !== 'home') renderLoading();
-    else STATUS.textContent = t('loading');
+    if (route.view === 'home' && APP.querySelector('.choice-page')) {
+      APP.querySelectorAll('.quiz-card').forEach(syncCardLanguage);
+      STATUS.textContent = t('loading');
+    } else renderLoading();
   }
   try {
     const registry = await getRegistry();
@@ -564,13 +590,16 @@ async function render({ moveFocus = false } = {}) {
     else if (route.view === 'results') renderResults();
     else location.hash = '#/';
     if (renderId !== STATE.renderId) return;
-    STATUS.textContent = '';
-    if (moveFocus) APP.focus();
+    STATUS.textContent = APP.querySelector('h1')?.textContent ?? '';
+    if (moveFocus) {
+      APP.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
   } catch (error) {
     if (renderId === STATE.renderId) {
       STATUS.textContent = '';
       renderError(error, () => render({ moveFocus: true }));
-      if (moveFocus) document.getElementById('retryLoad').focus();
+      document.getElementById('retryLoad').focus();
     }
   } finally {
     if (renderId === STATE.renderId) APP.setAttribute('aria-busy', 'false');
@@ -583,8 +612,13 @@ APP.addEventListener('click', async event => {
   if (!button) return;
   const { quiz, lang } = button.dataset;
   saveLanguage(quiz, lang);
+  const card = button.closest('.quiz-card');
+  if (card) return syncCardLanguage(card);
   const scroll = window.scrollY;
-  await render();
+  const pending = render();
+  const renderId = STATE.renderId;
+  await pending;
+  if (renderId !== STATE.renderId) return;
   window.scrollTo(0, scroll);
   APP.querySelector(`[data-quiz="${quiz}"][data-lang="${lang}"]`)?.focus({ preventScroll: true });
 });

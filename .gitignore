@@ -1,7 +1,11 @@
 /*.docx
 /*.pdf
-/package.json
-/scripts/
-/test/
+/node_modules/
+/scripts/*
+!/scripts/build-check.js
+/test/*
+!/test/accessibility.test.js
+!/test/question-data.test.js
+!/test/quiz-engine.test.js
 /session-*.json
 /data/driving-license/ak/*_raw.json

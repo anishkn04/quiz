@@ -1,0 +1,13 @@
+{
+  "name": "driving-test-practice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-check.js",
+    "test": "node --test",
+    "test:browser": "node --test tests/browser.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
