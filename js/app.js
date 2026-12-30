@@ -1,4 +1,4 @@
-import { LANG } from './lang.js';
+import { LANG, getUiLanguage } from './lang.js';
 import { QuizEngine } from './quiz-engine.js';
 import { escapeHtml, homeMarkup, languageSwitch, questionLanguage } from './home.js';
 
@@ -11,6 +11,7 @@ const THEME_COLOR_META = document.querySelector('meta[name="theme-color"]');
 const STATE = {
   // Question language of the quiz on screen.
   language: 'np',
+  uiLanguage: 'en',
   registry: null,
   activeQuizId: null,
   quiz: null,
@@ -22,7 +23,33 @@ let timerInterval;
 const questionDataCache = new Map();
 
 function t(key) {
-  return LANG.en[key];
+  return LANG[STATE.uiLanguage][key] ?? LANG.en[key];
+}
+
+function applyLanguage(route) {
+  const quizId = route.view === 'quiz' ? route.id
+    : route.view === 'allQuestions' ? route.quizId
+      : route.view === 'results' ? STATE.activeQuizId : null;
+  STATE.language = quizId ? questionLanguage(quizId) : 'en';
+  STATE.uiLanguage = getUiLanguage(STATE.language);
+  document.documentElement.lang = STATE.uiLanguage === 'np' ? 'ne' : 'en';
+  document.title = t('pageTitle');
+  document.querySelector('.skip-link').textContent = t('skip');
+  const footer = document.querySelector('.app-footer p');
+  footer.replaceChildren(
+    document.createTextNode(t('builtByBefore') ? `${t('builtByBefore')} ` : ''),
+    Object.assign(document.createElement('a'), {
+      href: 'https://anishkn.com.np/', target: '_blank', rel: 'noopener',
+    }),
+    document.createTextNode(t('builtByAfter')),
+  );
+  const link = footer.querySelector('a');
+  link.append('Anish Kumar Neupane');
+  const notice = document.createElement('span');
+  notice.className = 'visually-hidden';
+  notice.textContent = ` ${t('newTab')}`;
+  link.append(notice);
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 }
 
 async function fetchJson(path) {
@@ -126,7 +153,7 @@ function parseRoute() {
 }
 
 function localizedText(text) {
-  return text?.en || text?.np || t('unavailableTranslation');
+  return text?.[STATE.uiLanguage] || text?.en || text?.np || t('unavailableTranslation');
 }
 
 function formatContent(text) {
@@ -276,7 +303,7 @@ async function renderAllQuestions(registry, quizId, renderId) {
         <a class="back-link" href="#/">${escapeHtml(t('home'))}</a>
         <h1 id="all-title">${escapeHtml(localizedText(config.title))}</h1>
         <p class="all-questions-count">${escapeHtml(t('allQuestions'))} (${total})</p>
-        ${languageSwitch(config.id)}
+        ${languageSwitch(config.id, STATE.uiLanguage)}
       </header>
       <ol class="all-question-list" aria-label="${escapeHtml(t('allQuestions'))}">
         ${items}
@@ -373,7 +400,7 @@ function renderQuizUI() {
       </details>
       <progress class="quiz-progress" value="${quiz.answeredCount}" max="${quiz.totalQuestions}" aria-label="${escapeHtml(t('answered'))}"></progress>
       <article class="question-panel">
-        ${languageSwitch(STATE.activeQuizId)}
+        ${languageSwitch(STATE.activeQuizId, STATE.uiLanguage)}
         <p class="question-number">${escapeHtml(t('question'))} ${current.number}</p>
         <h1 id="question-title" tabindex="-1">${questionText}</h1>
         ${renderQuestionImage(current.image)}
@@ -499,7 +526,7 @@ function renderResults() {
         <a class="button button-secondary" href="#/">${escapeHtml(t('home'))}</a>
       </div>
       <h2 class="section-heading">${escapeHtml(t('review'))}</h2>
-      ${languageSwitch(STATE.activeQuizId)}
+      ${languageSwitch(STATE.activeQuizId, STATE.uiLanguage)}
       <button class="button button-secondary button-small" id="wrongOnly" type="button" aria-pressed="${STATE.wrongOnly}">${escapeHtml(t('wrongOnly'))}</button>
       ${result.correct === result.total ? `<p class="nothing-wrong">${escapeHtml(t('nothingWrong'))}</p>` : ''}
       <div class="review-list${STATE.wrongOnly ? ' wrong-only' : ''}">${detailMarkup}</div>
@@ -520,11 +547,16 @@ function renderResults() {
 
 async function render({ moveFocus = false } = {}) {
   const renderId = ++STATE.renderId;
+  const route = parseRoute();
+  applyLanguage(route);
   APP.setAttribute('aria-busy', 'true');
+  if (!STATE.registry) {
+    if (route.view !== 'home') renderLoading();
+    else STATUS.textContent = t('loading');
+  }
   try {
     const registry = await getRegistry();
     if (renderId !== STATE.renderId) return;
-    const route = parseRoute();
     if (route.view === 'home') renderHome(registry);
     else if (route.view === 'category') renderHome(registry, route.id);
     else if (route.view === 'allQuestions') await renderAllQuestions(registry, route.quizId, renderId);
@@ -538,6 +570,7 @@ async function render({ moveFocus = false } = {}) {
     if (renderId === STATE.renderId) {
       STATUS.textContent = '';
       renderError(error, () => render({ moveFocus: true }));
+      if (moveFocus) document.getElementById('retryLoad').focus();
     }
   } finally {
     if (renderId === STATE.renderId) APP.setAttribute('aria-busy', 'false');
@@ -574,5 +607,4 @@ document.querySelector('.skip-link').addEventListener('click', event => {
 });
 applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 // The static page already shows the home view.
-if (parseRoute().view !== 'home') renderLoading();
 render();

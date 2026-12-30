@@ -407,7 +407,8 @@ h2 { font-size: 1.2rem; }
 }
 
 .language-switch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-self: stretch; max-width: 20rem; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--page); }
-.language-switch button { min-height: 38px; border: 0; border-radius: 5px; background: transparent; color: var(--text); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.language-switch button { min-height: 44px; border: 0; border-radius: 5px; background: transparent; color: var(--text); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.language-switch button:hover:not([aria-pressed="true"]) { background: var(--blue-pale); }
 .language-switch button[aria-pressed="true"] { background: var(--button-bg); color: #fff; font-weight: 700; }
 .signs-link { margin-top: 0.75rem; }
 .question-panel .language-switch { margin-bottom: 0.75rem; }

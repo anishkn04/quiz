@@ -18,10 +18,10 @@ export function questionLanguage(quizId) {
   return DEFAULT_QUESTION_LANGUAGE;
 }
 
-export function languageSwitch(quizId) {
+export function languageSwitch(quizId, uiLanguage = 'en') {
   const current = questionLanguage(quizId);
   const buttons = QUESTION_LANGUAGES.map(([value, label, lang]) => `<button type="button" lang="${lang}" data-quiz="${escapeHtml(quizId)}" data-lang="${value}" aria-pressed="${value === current}">${label}</button>`).join('');
-  return `<div class="language-switch" role="group" aria-label="${LANG.en.questionLanguage}">${buttons}</div>`;
+  return `<div class="language-switch" role="group" aria-label="${LANG[uiLanguage].questionLanguage}">${buttons}</div>`;
 }
 
 export function escapeHtml(value) {
