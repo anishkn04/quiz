@@ -5,7 +5,7 @@ export const LANG = {
     pageTitle: 'Nepal Driving License Online Practice Test',
     skip: 'Skip to content',
     homeTitle: 'Nepal driving license online practice test',
-    homeIntro: 'Take a timed test for Category A/K (motorcycle and scooter) or Category B (car, jeep and van). Review driving test questions and answers in English or Nepali.',
+    homeIntro: 'Take a timed test or review questions and answers in English or Nepali.',
     guideLink: 'Questions and answers by category',
     signsLink: 'Nepal traffic signs with answers',
     builtByBefore: 'Built by',

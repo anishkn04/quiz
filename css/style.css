@@ -67,6 +67,11 @@ body {
   line-height: 1.55;
 }
 button, select, input { font: inherit; }
+/* Keep the landing page independent of the Latin web font. Quiz and study
+   pages retain Inter; Nepali text uses the same local font on every screen. */
+body:has(.choice-page) {
+  font-family: "Noto Sans Devanagari", system-ui, Mangal, sans-serif;
+}
 button, a[href], select, label[for] { cursor: pointer; }
 button:disabled, select:disabled { cursor: not-allowed; }
 a { color: var(--blue); }
