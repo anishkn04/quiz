@@ -94,5 +94,13 @@ export function homeMarkup(registry, { categoryId, inProgress = new Set() } = {}
       ${guideLinks ? `<ul class="study-links">
         ${guideLinks}
       </ul>` : ''}
+      ${categoryId ? '' : `<details class="practice-help">
+        <summary>How does the practice test work?</summary>
+        <p>Choose A/K for motorcycles and scooters or B for cars, jeeps and vans. Each mock test gives you 30 minutes to answer 25 questions. Choose English, Nepali or both before you start.</p>
+        <h3>Where do the questions come from?</h3>
+        <p>Each category draws on 500 questions from Nepal’s Department of Transport Management 2082/83 question bank. Use All questions to work through the full set at your own pace.</p>
+        <h3>How can I review before the written (likhit) exam?</h3>
+        <p>Open the <a href="guide/en/driving-license/">English study guide</a> or <a lang="ne" href="guide/ne/driving-license/">लिखित परीक्षा अभ्यास</a> to review one topic at a time. For picture questions, try naming each traffic sign before reading its meaning.</p>
+      </details>`}
     </section>`;
 }

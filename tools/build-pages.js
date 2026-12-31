@@ -16,6 +16,9 @@ const LANGUAGES = ['ne', 'en'];
 const TEXT = {
   en: {
     key: 'en', other: 'नेपाली',
+    languageHelp: `    <p>Choose <a href="driving-license/category-a-k/">A/K for motorcycles and scooters</a> or <a href="driving-license/category-b/">B for cars, jeeps and vans</a>. Both collections include picture questions. Use the <a href="driving-license/traffic-signs/">traffic sign gallery</a> to practise recognising signs without reading the answer first.</p>`,
+    topicHelp: `    <p>Pick one topic in your category and cover the answers as you read. Note the numbers of questions you miss so you can find them again. When you can explain each answer, try a timed round of 25 questions in 30 minutes.</p>`,
+    categoryHelp: `    <p>The 500 questions are grouped into six topics. Start with <a href="vehicle-operation/">vehicle operation</a>, then practise with the <a href="../traffic-signs/">traffic sign pictures</a>. Try explaining what you would do on the road when you see each sign.</p>`,
     breadcrumb: 'Breadcrumb',
     rootTitle: 'Nepal driving test study guides',
     rootDescription: 'Study for the Nepal driving license written exam. Find questions and answers by vehicle category, or review traffic signs and their meanings.',
@@ -31,6 +34,9 @@ const TEXT = {
   },
   ne: {
     key: 'np', other: 'English',
+    languageHelp: `    <p>मोटरसाइकल वा स्कुटरका लागि <a href="driving-license/category-a-k/">वर्ग क/ट</a> र कार, जिप वा भ्यानका लागि <a href="driving-license/category-b/">वर्ग ख</a> छान्नुहोस्। दुवै वर्गका लागि <a href="driving-license/traffic-signs/">ट्राफिक संकेतका चित्र</a> हेरेर अर्थ सम्झने अभ्यास गर्नुहोस्।</p>`,
+    topicHelp: `    <p>पहिले आफ्नो वर्गको एउटा विषय छान्नुहोस्। उत्तर हेर्नुअघि आफैँ प्रयास गर्नुहोस्। गल्ती भएका प्रश्नको नम्बर टिपेर फेरि हेर्नुहोस्। अन्त्यमा ३० मिनेटमा २५ वटा प्रश्न हल गर्ने अभ्यास गर्नुहोस्।</p>`,
+    categoryHelp: `    <p>५०० प्रश्नलाई छ वटा विषयमा बाँडिएको छ। सुरुमा <a href="vehicle-operation/">सवारी सञ्चालन</a> पढ्नुहोस्। त्यसपछि <a href="../traffic-signs/">चित्रमा देखिएका संकेत</a> को अर्थ सम्झेर आफ्नो उत्तर जाँच्नुहोस्।</p>`,
     breadcrumb: 'पृष्ठको बाटो',
     rootTitle: 'सवारी लाइसेन्स लिखित परीक्षाको अध्ययन सामग्री',
     rootDescription: 'नेपालको सवारी लाइसेन्स लिखित परीक्षाका प्रश्न र उत्तर सवारीको वर्गअनुसार पढ्नुहोस्। ट्राफिक संकेत र तिनका अर्थ पनि हेर्न सक्नुहुन्छ।',
@@ -56,7 +62,7 @@ const SUBJECTS = {
 };
 
 // `route` is the path below guide/<lang>/, either empty or ending in a slash.
-function page(lang, route, { title, description, crumbs, current, body, languages, titleSuffix, disclaimer }) {
+function page(lang, route, { title, description, crumbs, current, body, languages, searchTitle, resource = false, disclaimer }) {
   const text = TEXT[lang];
   const labels = LANG[text.key];
   const file = `guide/${lang}/${route}`;
@@ -64,7 +70,7 @@ function page(lang, route, { title, description, crumbs, current, body, language
   const alternate = other => `${SITE}guide/${other}/${route}`;
   const otherLang = languages.find(other => other !== lang);
   const canonical = `${SITE}${file}`;
-  const fullTitle = titleSuffix ? `${title} | ${titleSuffix}` : title;
+  const fullTitle = searchTitle ?? title;
   const parents = [[labels.home, up], ...crumbs];
   const trail = [
     ...parents.map(([label, href]) => `<a class="back-link" href="${href}">${escapeHtml(label)}</a>`),
@@ -97,7 +103,11 @@ ${languages.length > 1 ? `${languages.map(other => `  <link rel="alternate" href
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">${JSON.stringify(breadcrumbs).replace(/</g, '\\u003c')}</script>
+  <script type="application/ld+json">${JSON.stringify(resource ? [breadcrumbs, {
+    '@context': 'https://schema.org', '@type': 'LearningResource',
+    name: fullTitle, url: canonical, description, inLanguage: lang,
+    learningResourceType: 'Study guide', isAccessibleForFree: true,
+  }] : breadcrumbs).replace(/</g, '\\u003c')}</script>
   <script>
     try {
       const saved = localStorage.getItem('quiz-theme');
@@ -189,6 +199,7 @@ export async function buildPages() {
       languages: LANGUAGES.filter(other => categories.some(category => category.guide[other])),
       body: [
         intro(text.rootDescription),
+        text.languageHelp,
         links(topics.map(category => [category.guide[lang].indexTitle, `${category.slug}/`])),
       ].join('\n'),
     });
@@ -212,6 +223,7 @@ export async function buildPages() {
         crumbs: [[labels.allGuides, '../']],
         current: meta.topic,
         body: [
+          text.topicHelp,
           links([...category.quizzes.map(quiz => [quizDisplayTitle(quiz, key), `${quiz.slug}/`]), ...(hasDiagrams ? [[meta.diagramsTitle, 'traffic-signs/']] : [])]),
           practiceLinks('../../../'),
           meta.format ? `    <h2>${text.formatHeading}</h2>\n${meta.format.map(line => `    <p>${escapeHtml(line)}</p>`).join('\n')}` : '',
@@ -231,11 +243,14 @@ export async function buildPages() {
         add(`${base}${quiz.slug}/`, {
           ...common,
           title: text.categoryTitle(name),
+          searchTitle: lang === 'en' && quiz.slug === 'category-a-k'
+            ? 'Category A/K written exam questions | Motorcycle & Scooter' : undefined,
           description,
           crumbs,
           current: name,
           body: [
             intro(description),
+            text.categoryHelp,
             startButton(text, '../../../../', quiz),
             links(sections.map(s => [`${s.subject} (${text.count(s.entries.length)})`, `${s.slug}/`])),
             officialLink(text, quiz),
@@ -246,7 +261,10 @@ export async function buildPages() {
           add(`${base}${quiz.slug}/${section.slug}/`, {
             ...common,
             title: text.sectionTitle(section.subject),
-            titleSuffix: name,
+            resource: true,
+            searchTitle: lang === 'en'
+              ? `${section.subject} questions | ${name.split(' (')[0]}`
+              : `${section.subject.replace('सवारी साधनको प्राविधिक तथा यान्त्रिक ज्ञान', 'सवारीको यान्त्रिक ज्ञान')} प्रश्नोत्तर | ${name.split(' (')[0]}`,
             description: text.sectionDescription(section.subject, name, section.entries.length),
             crumbs: [[labels.allGuides, '../../../'], [meta.topic, '../../'], [name, '../']],
             current: section.subject,
@@ -265,6 +283,7 @@ export async function buildPages() {
       if (hasDiagrams) {
         add(`${base}traffic-signs/`, {
           ...common,
+          resource: true,
           title: meta.diagramsTitle,
           description: meta.diagramsDescription,
           crumbs: [[labels.allGuides, '../../'], [meta.topic, '../']],
@@ -288,10 +307,12 @@ ${practiceLinks('../../../../')}
   if (!markers.test(index)) throw new Error('index.html is missing the home markers.');
   const home = homeMarkup(registry).replace(/[ \t]+$/gm, '');
 
+  // Update the entry for each page when its content changes.
+  const modified = await read('data/lastmod.json');
   const urls = [SITE, ...[...files.keys()].map(file => SITE + file.replace(/index\.html$/, ''))];
   files.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n')}
+${urls.map(url => `  <url><loc>${url}</loc>${modified[url.slice(SITE.length)] ? `<lastmod>${modified[url.slice(SITE.length)]}</lastmod>` : ''}</url>`).join('\n')}
 </urlset>
 `);
   files.set('index.html', index.replace(markers, (match, start, end) => `${start}${home}${end}`));
